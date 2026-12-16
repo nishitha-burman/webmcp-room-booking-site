@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<!--
+  index.html
+  The page skeleton for the meeting room booking site. It holds the static
+  layout (search form, results area, "My bookings" area). All the dynamic
+  content is filled in by ui.js.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Room Booker</title>
+    <!-- Empty icon so the browser doesn't log a 404 for /favicon.ico -->
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="styles.css" />
+    <script type="module" src="ui.js"></script>
+  </head>
+  <body>
+    <header class="site-header">
+      <h1>Room Booker</h1>
+      <p class="subtitle">Find and book a meeting room. Demo data resets when you reload.</p>
+    </header>
+
+    <main>
+      <!-- Success and error messages appear here. aria-live makes screen readers announce them. -->
+      <div id="message" class="message" role="status" aria-live="polite" hidden></div>
+
+      <section class="card" aria-labelledby="search-heading">
+        <h2 id="search-heading">Find a room</h2>
+        <form id="search-form" class="search-form">
+          <label>
+            Date
+            <input type="date" name="date" required />
+          </label>
+          <label>
+            Start
+            <select name="start" required></select>
+          </label>
+          <label>
+            End
+            <select name="end" required></select>
+          </label>
+          <label>
+            People
+            <input type="number" name="people" min="1" value="4" required />
+          </label>
+          <label class="checkbox">
+            <input type="checkbox" name="needsVideo" />
+            Needs video
+          </label>
+          <button type="submit" class="primary">Search</button>
+        </form>
+      </section>
+
+      <section class="card" aria-labelledby="results-heading">
+        <h2 id="results-heading">Available rooms</h2>
+        <div id="results">
+          <p class="muted">Choose a date and time, then press Search.</p>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="my-bookings-heading">
+        <h2 id="my-bookings-heading">My bookings</h2>
+        <div id="my-bookings"></div>
+      </section>
+    </main>
+  </body>
+</html>

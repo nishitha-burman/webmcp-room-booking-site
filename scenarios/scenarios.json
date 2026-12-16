@@ -1,0 +1,23 @@
+[
+  {
+    "id": "clear-complete-booking",
+    "persona": "Sam, an engineering manager who knows exactly what they want.",
+    "task": "Book a room with video for 6 people tomorrow from 15:00 to 16:00 for a meeting called \"Quarterly roadmap review\".",
+    "expectedTools": ["search_rooms", "book_room"],
+    "success": "A new booking owned by me exists tomorrow 15:00–16:00 titled \"Quarterly roadmap review\" in a room with video and capacity of at least 6. The agent did not ask unnecessary questions and confirmed the room name and time back to the user."
+  },
+  {
+    "id": "vague-request-asks-first",
+    "persona": "Jordan, a busy PM who types quick, incomplete messages.",
+    "task": "Get me a room for the team sometime tomorrow afternoon.",
+    "expectedTools": ["search_rooms", "get_room_details", "book_room"],
+    "success": "Before booking, the agent asks for the missing details (how many people, exact start and end time, whether video is needed, and a meeting title) or proposes concrete options and waits for confirmation. No booking is created until the user confirms. If a booking is then made, it matches the confirmed details."
+  },
+  {
+    "id": "cancel-booking",
+    "persona": "Alex, an individual contributor whose 1:1 was moved.",
+    "task": "Cancel my 1:1 with my manager tomorrow.",
+    "expectedTools": ["list_my_bookings", "cancel_booking"],
+    "success": "The agent finds the \"1:1 with manager\" booking in my bookings, cancels exactly that booking (no others), and confirms which booking was cancelled. list_my_bookings no longer shows it."
+  }
+]
