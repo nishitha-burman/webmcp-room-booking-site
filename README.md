@@ -40,6 +40,7 @@ Coming later: `site/tools.js` (WebMCP tool definitions that call the same app.js
 - Bookable 08:00–18:00 local time, in 30-minute steps
 - No bookings in the past, no overlaps, end after start, maximum 4 hours
 - Number of people can't exceed room capacity
+- If a request needs video or a whiteboard, both search and booking require the room to have that feature. Callers must pass the requirement when booking, not just when searching.
 - Error messages say what was wrong and how to fix it
 
 ## Phases

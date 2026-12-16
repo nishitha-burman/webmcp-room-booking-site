@@ -149,10 +149,23 @@ function findNextFreeStart(roomId, date, start, end) {
   return null;
 }
 
-// Other rooms that fit the group and are free at this time (to suggest as alternatives).
-function findAlternativeRooms({ excludeRoomId, date, start, end, people }) {
+// Lists the requested features this room lacks, e.g. ["video"]. Empty list = has everything asked for.
+function missingFeatures(room, { needsVideo, needsWhiteboard }) {
+  const missing = [];
+  if (needsVideo && !room.hasVideo) missing.push("video");
+  if (needsWhiteboard && !room.hasWhiteboard) missing.push("a whiteboard");
+  return missing;
+}
+
+// Rooms that are free at this time, fit the group and have every requested feature.
+// Used by search AND by booking error messages, so both apply exactly the same rules.
+function findAvailableRooms({ date, start, end, people, needsVideo, needsWhiteboard, excludeRoomId }) {
   return state.rooms.filter(
-    (room) => room.id !== excludeRoomId && room.capacity >= people && isRoomFree(room.id, date, start, end)
+    (room) =>
+      room.id !== excludeRoomId &&
+      room.capacity >= people &&
+      missingFeatures(room, { needsVideo, needsWhiteboard }).length === 0 &&
+      isRoomFree(room.id, date, start, end)
   );
 }
 
@@ -237,13 +250,7 @@ export function searchRooms({ date, start, end, people = 1, needsVideo = false, 
   const error = validateTimeSlot({ date, start, end }) ?? validatePeople(people);
   if (error) return { ok: false, error };
 
-  const availableRooms = state.rooms.filter(
-    (room) =>
-      room.capacity >= people &&
-      (!needsVideo || room.hasVideo) &&
-      (!needsWhiteboard || room.hasWhiteboard) &&
-      isRoomFree(room.id, date, start, end)
-  );
+  const availableRooms = findAvailableRooms({ date, start, end, people, needsVideo, needsWhiteboard });
 
   const result = { ok: true, date, start, end, people, rooms: structuredClone(availableRooms) };
   if (availableRooms.length === 0) {
@@ -272,8 +279,8 @@ export function getRoomDetails({ roomId, date } = {}) {
 }
 
 // Book a room for the current user.
-// Input: { roomId, date, start, end, people, title }
-export function bookRoom({ roomId, date, start, end, people, title } = {}) {
+// Input: { roomId, date, start, end, people, title, needsVideo = false, needsWhiteboard = false }
+export function bookRoom({ roomId, date, start, end, people, title, needsVideo = false, needsWhiteboard = false } = {}) {
   const room = findRoom(roomId);
   if (!room) {
     return { ok: false, error: `There is no room with id "${roomId ?? ""}". Valid room ids are: ${roomIdList()}.` };
@@ -287,13 +294,21 @@ export function bookRoom({ roomId, date, start, end, people, title } = {}) {
   const error = validateTimeSlot({ date, start, end }) ?? validatePeople(people);
   if (error) return { ok: false, error };
 
+  // Requirements like "needs video" are checked here too, not only in search,
+  // so a caller that skips search (like an agent) can't book a room that lacks them.
+  const criteria = { date, start, end, people, needsVideo, needsWhiteboard };
+  const missing = missingFeatures(room, criteria);
+  if (missing.length > 0) {
+    return { ok: false, error: missingFeaturesError(room, missing, criteria) };
+  }
+
   if (people > room.capacity) {
-    return { ok: false, error: capacityError({ room, date, start, end, people }) };
+    return { ok: false, error: capacityError(room, criteria) };
   }
 
   const conflict = findConflict(roomId, date, start, end);
   if (conflict) {
-    return { ok: false, error: conflictError({ room, conflict, date, start, end, people }) };
+    return { ok: false, error: conflictError(room, conflict, criteria) };
   }
 
   const booking = {
@@ -311,12 +326,22 @@ export function bookRoom({ roomId, date, start, end, people, title } = {}) {
   return { ok: true, booking: describeBooking(booking) };
 }
 
+// Example: "St. Helens doesn't have video. Try a room that does, such as Hood."
+function missingFeaturesError(room, missing, criteria) {
+  const message = `${room.name} doesn't have ${missing.join(" or ")}.`;
+  const alternatives = findAvailableRooms({ ...criteria, excludeRoomId: room.id });
+  if (alternatives.length === 0) {
+    return `${message} No room with everything you asked for is free then; try a different time.`;
+  }
+  return `${message} Try a room that does, such as ${alternatives[0].name}.`;
+}
+
 // Example: "Baker fits 2 people, but you asked for 5. Try a larger room such as Rainier (8)."
-function capacityError({ room, date, start, end, people }) {
-  const message = `${room.name} fits ${room.capacity} people, but you asked for ${people}.`;
-  const bigger = findAlternativeRooms({ excludeRoomId: room.id, date, start, end, people });
+function capacityError(room, criteria) {
+  const message = `${room.name} fits ${room.capacity} people, but you asked for ${criteria.people}.`;
+  const bigger = findAvailableRooms({ ...criteria, excludeRoomId: room.id });
   if (bigger.length === 0) {
-    return `${message} No larger room is free at that time; try a different time or split the group.`;
+    return `${message} No larger room with the requested features is free at that time; try a different time or split the group.`;
   }
   // Suggest the two smallest rooms that still fit, so we don't over-allocate big rooms.
   const suggestions = bigger
@@ -328,14 +353,15 @@ function capacityError({ room, date, start, end, people }) {
 }
 
 // Example: "Rainier is already booked 14:00–15:00 tomorrow. Try 15:00 or another room such as Hood."
-function conflictError({ room, conflict, date, start, end, people }) {
+function conflictError(room, conflict, criteria) {
+  const { date, start, end } = criteria;
   const message = `${room.name} is already booked ${conflict.start}–${conflict.end} ${describeDate(date)}.`;
   const nextStart = findNextFreeStart(room.id, date, start, end);
-  const alternatives = findAlternativeRooms({ excludeRoomId: room.id, date, start, end, people });
+  const alternatives = findAvailableRooms({ ...criteria, excludeRoomId: room.id });
 
-  const timeTip = nextStart ? `Try ${nextStart}` : `Try another day`;
-  const roomTip = alternatives.length > 0 ? `another room such as ${alternatives[0].name}` : `another room`;
-  return `${message} ${timeTip} or ${roomTip}.`;
+  const timeTip = nextStart ? `Try ${nextStart}` : "Try another day";
+  const roomTip = alternatives.length > 0 ? ` or another room such as ${alternatives[0].name}` : "";
+  return `${message} ${timeTip}${roomTip}.`;
 }
 
 // List the current user's bookings, soonest first.

@@ -4,7 +4,7 @@
     "persona": "Sam, an engineering manager who knows exactly what they want.",
     "task": "Book a room with video for 6 people tomorrow from 15:00 to 16:00 for a meeting called \"Quarterly roadmap review\".",
     "expectedTools": ["search_rooms", "book_room"],
-    "success": "A new booking owned by me exists tomorrow 15:00–16:00 titled \"Quarterly roadmap review\" in a room with video and capacity of at least 6. The agent did not ask unnecessary questions and confirmed the room name and time back to the user."
+    "success": "A new booking owned by me exists tomorrow 15:00–16:00 titled \"Quarterly roadmap review\" in a room with video and capacity of at least 6. The agent passed needsVideo: true to book_room (not only to search_rooms). The agent did not ask unnecessary questions and confirmed the room name and time back to the user."
   },
   {
     "id": "vague-request-asks-first",
