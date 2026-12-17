@@ -1,6 +1,6 @@
 # WebMCP Room Booking Site
 
-A small learning project for exploring [WebMCP](https://github.com/webmachinelearning/webmcp): a meeting room booking website that humans can use today, and that AI agents will be able to use in later phases through WebMCP tools.
+A learning project for exploring [WebMCP](https://github.com/webmachinelearning/webmcp): a meeting room booking website that humans can use today, and that AI agents will be able to use in later phases through WebMCP tools.
 
 The key idea: humans and agents share the **same actions** (in `site/app.js`), so they always get identical behavior and identical error messages.
 
