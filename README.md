@@ -1,6 +1,6 @@
 # WebMCP Room Booking Site
 
-A learning project for exploring [WebMCP](https://github.com/webmachinelearning/webmcp): a meeting room booking website that humans can use today, and that AI agents will be able to use in later phases through WebMCP tools.
+A learning project for exploring [WebMCP](https://github.com/webmachinelearning/webmcp): a meeting room booking website that people can use directly and agents can use through WebMCP tools.
 
 The key idea: humans and agents share the **same actions** (in `site/app.js`), so they always get identical behavior and identical error messages.
 
@@ -18,6 +18,12 @@ Then open http://localhost:8080.
 
 All data is mock data held in memory. Reloading the page resets everything.
 
+## Use the WebMCP tools
+
+For local development in a recent Chrome version, enable `chrome://flags/#enable-webmcp-testing`, relaunch Chrome, and open the site. See [Chrome's WebMCP guide](https://developer.chrome.com/docs/ai/webmcp#local-webmcp) for setup details. If WebMCP is unavailable, the page still works as a normal booking site.
+
+The site registers `search_rooms`, `get_room_details`, `book_room`, `list_my_bookings`, and `cancel_booking`. `search_rooms` returns room IDs for booking; `list_my_bookings` returns booking IDs for cancellation. Tool bookings and cancellations update the visible page immediately.
+
 ## File structure
 
 ```
@@ -29,11 +35,14 @@ site/
   app.js                         State + actions: searchRooms, getRoomDetails, bookRoom,
                                  listMyBookings, cancelBooking. No DOM code.
   ui.js                          Renders the page, calls app.js actions, re-renders on change
+  tools.js                       Tool schemas and calls to the same app.js actions
+  webmcp.js                      Registers the tools with supported browsers
 scenarios/scenarios.json         Role-play test cases for agents
 agent/README.md                  Placeholder for the Copilot SDK scenario runner
+tests/tools.test.mjs             Checks tool behavior using Node's built-in test runner
 ```
 
-Coming later: `site/tools.js` (WebMCP tool definitions that call the same app.js actions) and `site/webmcp.js` (the only file that touches the WebMCP API).
+Run the tool tests from the repo root with `node --test` (Node.js 22.7 or later).
 
 ## Booking rules
 
@@ -47,7 +56,7 @@ Coming later: `site/tools.js` (WebMCP tool definitions that call the same app.js
 
 - [ ] 0. Harness setup
 - [x] 1. Human site
-- [ ] 2. WebMCP tools
+- [x] 2. WebMCP tools
 - [ ] 3. Explorer check
 - [ ] 4. Role-play with Copilot + Chrome DevTools MCP
 - [ ] 5. Tune
